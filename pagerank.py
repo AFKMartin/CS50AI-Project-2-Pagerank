@@ -20,7 +20,6 @@ def main():
     for page in sorted(ranks):
         print(f"  {page}: {ranks[page]:.4f}")
 
-
 def crawl(directory):
     """
     Parse a directory of HTML pages and check for links to other pages.
@@ -47,7 +46,6 @@ def crawl(directory):
 
     return pages
 
-
 def transition_model(corpus, page, damping_factor):
     """
     Return a probability distribution over which page to visit next,
@@ -57,8 +55,29 @@ def transition_model(corpus, page, damping_factor):
     linked to by `page`. With probability `1 - damping_factor`, choose
     a link at random chosen from all pages in the corpus.
     """
-    raise NotImplementedError
+    distribution = {}
+    n = len(corpus)
 
+    # page has outgoing links on it
+    if corpus[page]:
+        
+        # Base prob, random jump to any page
+        for p in corpus:
+            distribution[p] = (1 - damping_factor) / n
+        
+        # Add damping factor prob to linked pages
+        num_links = len(corpus[page])
+        for linked_page in corpus[page]:
+            distribution[linked_page] += damping_factor / num_links
+    
+    # Page has no outgoing links
+    else:  
+        
+        # Distribute across all pages
+        for p in corpus:
+            distribution[p] = 1 / n
+    
+    return distribution
 
 def sample_pagerank(corpus, damping_factor, n):
     """
@@ -69,8 +88,32 @@ def sample_pagerank(corpus, damping_factor, n):
     their estimated PageRank value (a value between 0 and 1). All
     PageRank values should sum to 1.
     """
-    raise NotImplementedError
+    visit = {}
+    
+    # Initialize all pages with count 0
+    for p in corpus:
+        visit[p] = 0
+    
+    current = random.choice(list(corpus.keys()))
 
+    # Repeat n times incrementing the count by 1
+    for i in range(n):
+        visit[current] += 1
+
+        # Using transition model, get the probabilities variable
+        probabilities = transition_model(corpus, current, damping_factor)
+
+        # Choose the next page randomly based on that probability distribution
+        current = random.choices(
+            population=list(probabilities.keys()),
+            weights=list(probabilities.keys()),
+            k = 1
+        )[0]
+
+    for p in visit:
+        visit[p] /= n
+
+    return visit   
 
 def iterate_pagerank(corpus, damping_factor):
     """
