@@ -106,7 +106,7 @@ def sample_pagerank(corpus, damping_factor, n):
         # Choose the next page randomly based on that probability distribution
         current = random.choices(
             population=list(probabilities.keys()),
-            weights=list(probabilities.keys()),
+            weights=list(probabilities.values()),
             k = 1
         )[0]
 
@@ -124,8 +124,58 @@ def iterate_pagerank(corpus, damping_factor):
     their estimated PageRank value (a value between 0 and 1). All
     PageRank values should sum to 1.
     """
-    raise NotImplementedError
+    N = len(corpus)
+    # pagerank = 1/N for all pages in corpus
+    pagerank = {page: 1 / N for page in corpus}
 
+    # Pages with no outgoing links should be treated as linking to every page in the corpus.
+    adj_corpus = {}
+    for page, link in corpus.items():
+        # if no links 
+        if len(link) == 0:
+            adj_corpus[page] = set(corpus.keys()) # then the adj_corpus is equal to set corpus.keys to keep probability mass
+        else:
+            adj_corpus[page] = link
+    
+    # flag to check if converged
+    converged = False
+
+    # Repeat until PageRank values stabilize
+    while not converged: 
+        new_ranks = {} # Store updated PageRank values
+        converged = True # Assume convergence
+
+        # Compute the base PageRank term (random jump): (1 - d) / N
+        for page in pagerank:
+            
+            # (Random Surfer Probability) PR(p) = (1 - damping_factor) / N terms in the formula
+            rank = (1 - damping_factor) / N
+            
+            # Stores contributions from pages linking to "page"
+            total = 0
+            
+            # Iterate over all pages to compute contributions from pages that link to "page"
+            for possible_page in adj_corpus:
+            
+                # Check if possible page links to the current one
+                if page in adj_corpus[possible_page]:
+                        
+                    # Add the contribution from possible page to total, using the fórmula: 
+                    # PR(q)/L(q) where L(q) is number of links on q
+                    total += pagerank[possible_page] / len(adj_corpus[possible_page])
+
+            # Add the contributions from all linking pages multiplied by damping factor
+            # PR(p) = (1-d)/N + d * sum(PR(q)/L(q))
+            rank += damping_factor * total
+            new_ranks[page] = rank   
+
+            # Check for convergence, if PR changed more than tolerance (0.001), keep iterating
+            if abs(new_ranks[page] - pagerank[page]) > 0.001:
+                converged = False
+        
+        # set pagerank to new values for the next iteration
+        pagerank = new_ranks
+    return pagerank
 
 if __name__ == "__main__":
     main()
